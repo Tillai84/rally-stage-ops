@@ -1,7 +1,7 @@
 # RallyStageOps
 
 Konzolos, Java 17 alapú rally időmérő és eredménykezelő alkalmazás objektumorientált szemléletben, Maven build rendszerrel.
-A README, a UML diagram, a gitignore, a LICENSE, illetve a TextRallyRepository eredmenyek.txt-be való kiíratás része AI segítségével készült.
+A README, a UML diagram, a gitignore, a LICENSE, a pom, illetve a TextRallyRepository eredmenyek.txt-be való kiíratás része AI segítségével készült.
 
 ## Főbb funkciók
 
