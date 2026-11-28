@@ -1,0 +1,161 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "hu.rallyops" {
+    class Main {
+        + {static} main(args: String[]): void
+    }
+}
+
+package "hu.rallyops.ui" {
+    class ConsoleApp {
+        - service: RallyService
+        - scanner: Scanner
+        + ConsoleApp(service: RallyService)
+        + run(): void
+    }
+}
+
+package "hu.rallyops.service" {
+    class RallyService {
+        - {static} POINTS_TABLE: int[]
+        - currentEvent: RallyEvent
+        - sortStrategy: StandingsSortStrategy
+        - repository: TextRallyRepository
+        + hasEvent(): boolean
+        + getCurrentEvent(): RallyEvent
+        + createNewEvent(name: String): void
+        + addStage(stageNumber: int, name: String, lengthKm: double, surface: String): void
+        + registerCar(car: RallyCar): void
+        + recordStageResult(carNumber: int, stageNumber: int, rawTimeSeconds: double, penaltySeconds: int): void
+        + retireCar(carNumber: int): void
+        + setSortStrategy(sortStrategy: StandingsSortStrategy): void
+        + getStandings(): List<StandingEntry>
+        + getPointFinishers(): List<StandingEntry>
+        + getPointsForRank(rank: int): int
+        + getTotalEntryFeesEur(): int
+        + saveEvent(): void
+        + loadEvent(): void
+        + loadDemoData(): void
+    }
+}
+
+package "hu.rallyops.persistence" {
+    class TextRallyRepository {
+        - {static} DATA_FILE: String
+        - {static} RESULTS_FILE: String
+        + save(event: RallyEvent): void
+        + load(): RallyEvent
+    }
+}
+
+package "hu.rallyops.strategy" {
+    interface StandingsSortStrategy {
+        + getName(): String
+        + sort(entries: List<StandingEntry>): List<StandingEntry>
+    }
+
+    class "StandingsSortStrategy.TotalTime" as TotalTime {
+        + getName(): String
+        + sort(entries: List<StandingEntry>): List<StandingEntry>
+    }
+
+    class "StandingsSortStrategy.CarNumber" as CarNumber {
+        + getName(): String
+        + sort(entries: List<StandingEntry>): List<StandingEntry>
+    }
+
+    StandingsSortStrategy <|.. TotalTime
+    StandingsSortStrategy <|.. CarNumber
+}
+
+package "hu.rallyops.domain" {
+    abstract class RallyCar {
+        - carNumber: int
+        - driverName: String
+        - coDriverName: String
+        - model: String
+        - categoryCode: String
+        - categoryName: String
+        - retired: boolean
+        + {abstract} getEntryFeeEur(): int
+        + markRetired(): void
+        + getCrewDisplay(): String
+    }
+
+    class Rally1Car {
+        + getEntryFeeEur(): int
+    }
+
+    class GroupACar {
+        + getEntryFeeEur(): int
+    }
+
+    class TwoWheelDriveCar {
+        + getEntryFeeEur(): int
+    }
+
+    class SpecialStage <<record>> {
+        + stageNumber: int
+        + name: String
+        + lengthKm: double
+        + surface: String
+    }
+
+    class StageResult <<record>> {
+        + car: RallyCar
+        + stage: SpecialStage
+        + rawTimeSeconds: double
+        + penaltySeconds: int
+    }
+
+    class StandingEntry <<record>> {
+        + car: RallyCar
+        + completedStages: int
+        + totalTimeSeconds: double
+        + totalPenaltySeconds: int
+        + compareTo(other: StandingEntry): int
+    }
+
+    class RallyEvent {
+        - name: String
+        - stages: List<SpecialStage>
+        - cars: List<RallyCar>
+        - results: List<StageResult>
+        + addStage(stage: SpecialStage): void
+        + registerCar(car: RallyCar): void
+        + recordResult(carNumber: int, stageNumber: int, rawTimeSeconds: double, penaltySeconds: int): void
+        + findCarByNumber(carNumber: int): RallyCar
+        + findStageByNumber(stageNumber: int): SpecialStage
+        + calculateTotalEntryFeesEur(): int
+    }
+
+    RallyCar <|-- Rally1Car
+    RallyCar <|-- GroupACar
+    RallyCar <|-- TwoWheelDriveCar
+
+    RallyEvent "1" o-- "*" SpecialStage
+    RallyEvent "1" o-- "*" RallyCar
+    RallyEvent "1" o-- "*" StageResult
+    StageResult "*" --> "1" RallyCar
+    StageResult "*" --> "1" SpecialStage
+    StandingEntry "1" --> "1" RallyCar
+}
+
+package "hu.rallyops.exception" {
+    class RallyDomainException {
+        + RallyDomainException(message: String)
+    }
+}
+
+Main ..> ConsoleApp
+Main ..> RallyService
+Main ..> TextRallyRepository
+ConsoleApp --> RallyService
+RallyService --> RallyEvent
+RallyService --> StandingsSortStrategy
+RallyService --> TextRallyRepository
+TextRallyRepository ..> RallyEvent
+RallyEvent ..> RallyDomainException : throws
+@enduml
